@@ -26,7 +26,8 @@ class Element {
   appendText(text) { this.textContent += text; }
   setText(text) { this.textContent = text; }
   setAttribute(name, value) { this.attr[name] = value; }
-  addClass() {}
+  classes = new Set();
+  addClass(cls) { this.classes.add(cls); }
   toggleClass() {}
   querySelector() { return null; }
   querySelectorAll(selector) {
@@ -85,7 +86,8 @@ function fixture(suffix = '') {
     Object.assign(settings, { order, showProperties });
     view.onDataUpdated();
     const [note] = root.querySelectorAll('.jsc-note');
-    return { label: note.attr['aria-label'], tooltip: note.title, lines: note.querySelectorAll('.jsc-detail').map(el => el.textContent) };
+    const week = root.querySelectorAll('.jsc-week').find(row => row.children.includes(note));
+    return { note, week, label: note.attr['aria-label'], tooltip: note.title, lines: note.querySelectorAll('.jsc-detail').map(el => el.textContent) };
   };
 }
 
@@ -95,6 +97,20 @@ test('existing views do not expose stored properties until enabled', () => {
     const { lines, tooltip } = render(['note.location'], enabled);
     assert.deepEqual(lines, enabled ? ['Studio'] : []);
     assert.equal(tooltip.includes('Place: Studio'), !!enabled);
+  }
+});
+
+test('only visible details affect event and week layout when properties change', () => {
+  const render = fixture();
+  for (const [order, enabled, expected] of [
+    [['note.location', 'note.blank'], true, true],
+    [['note.blank', 'note.missing'], true, false],
+    [['note.location'], false, false],
+    [['formula.count'], true, true],
+  ]) {
+    const { note, week } = render(order, enabled);
+    assert.equal(note.classes.has('jsc-with-details'), expected);
+    assert.equal(week.classes.has('jsc-with-details'), expected);
   }
 });
 
@@ -108,7 +124,9 @@ test('native order, lists, link labels, zero and empty values update without dup
 });
 
 test('linear bars stay compact but retain property names and values for assistive technology', () => {
-  const { lines, label, tooltip } = fixture('-linear')(['note.location'], true);
+  const { note, week, lines, label, tooltip } = fixture('-linear')(['note.location'], true);
+  assert.equal(note.classes.has('jsc-with-details'), false);
+  assert.equal(week.classes.has('jsc-with-details'), false);
   assert.deepEqual(lines, []);
   assert.match(tooltip, /Place: Studio/);
   assert.equal(label, tooltip);
