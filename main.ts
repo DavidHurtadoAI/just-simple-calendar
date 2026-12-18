@@ -728,6 +728,7 @@ class CalendarView extends BasesView implements HoverParent {
     const multipleDates = kind === 'additional' || kind === 'list';
     const schedule = kind === 'repeat' ? 'Repeats - opens the same note' : multipleDates ? 'Multiple dates - opens the same note' : '';
     note.title = `${title} - ${start === end ? start : `${start} through ${end}`}${time ? ` · ${time}` : ''}${schedule ? ` · ${schedule}` : ''}${span.warnings.length ? ` · ${span.warnings.join(' · ')}` : ''}`;
+    let hasVisibleDetails = false;
     for (const id of this.details) {
       const value = entry.getValue(id);
       if (!value || value instanceof NullValue) continue;
@@ -737,6 +738,11 @@ class CalendarView extends BasesView implements HoverParent {
       if (text) note.title += `\n${this.config.getDisplayName(id)}: ${text}`;
       // The yearly grid has only a few pixels per day. Keep its details in the tooltip.
       if (!text || this.linear) line.remove();
+      else hasVisibleDetails = true;
+    }
+    if (hasVisibleDetails && !this.agenda) {
+      note.addClass('jsc-with-details');
+      parent.addClass('jsc-with-details');
     }
     note.setAttribute('aria-label', `${note.title}${before ? ' (continued)' : ''}`);
     note.toggleClass('jsc-repeating', kind === 'repeat');
