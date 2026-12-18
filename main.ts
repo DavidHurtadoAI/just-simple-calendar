@@ -1,6 +1,6 @@
 import {
   BasesView, DateValue, Keymap, LinkValue, ListValue, Menu, Notice, NullValue, Platform, Plugin, StringValue, getFrontMatterInfo, parseYaml, parseLinktext, parsePropertyId, setIcon,
-  type BasesAllOptions, type BasesEntry, type HoverParent, type HoverPopover, type QueryController,
+  type BasesAllOptions, type BasesEntry, type BasesPropertyId, type HoverParent, type HoverPopover, type QueryController,
   type TFile, type Value, type WorkspaceLeaf,
 } from 'obsidian';
 import { addDays, agendaDays, dayKey, eventColor, eventTime, layoutDays, localDate, monthDays, parseDay, projectSchedule, repeatRule, resizedEnd, shiftedDates, startOfWeek, weekWindow, yearMonths, type AgendaRange, type ScheduleProjection } from './calendar';
@@ -15,7 +15,7 @@ type OpenMode = 'current' | 'tab' | 'right';
 type MoveDates = { file: TFile; startProperty: string; endProperty: string | null; start: string; end: unknown };
 type EventSpan = { start: string; end: string; entry: BasesEntry; time: string; kind: ScheduleProjection['kind']; warnings: string[]; movable: boolean };
 const DRAG_TYPE = 'application/x-just-simple-calendar';
-const TITLE_LINK = '.jsc-title :is(a, .internal-link, .external-link)';
+const TITLE_LINK = ':is(.jsc-title, .jsc-detail) :is(a, .internal-link, .external-link)';
 
 function agendaRange(value: unknown): AgendaRange {
   return value === 'day' || value === 'month' ? value : 'week';
@@ -34,6 +34,7 @@ export default class JustSimpleCalendar extends Plugin {
         { type: 'dropdown', key: 'dateListOrder', displayName: 'Date list format', default: 'iso', options: { iso: 'YYYY-MM-DD', dmy: 'Day/month/year', mdy: 'Month/day/year' } },
         { type: 'property', key: 'endDateProperty', displayName: 'End date property (optional)', placeholder: 'None — single-day notes' },
         { type: 'property', key: 'titleProperty', displayName: 'Title property (optional)', placeholder: 'File name' },
+        { type: 'toggle', key: 'showProperties', displayName: 'Show properties below titles', default: false },
         { type: 'property', key: 'colorProperty', displayName: 'Color property (optional)', placeholder: 'Default color' },
         { type: 'group', displayName: 'Optional scheduling', items: [
           { type: 'property', key: 'repeatProperty', displayName: 'Repeat property (optional)', placeholder: 'None - no repetition' },
@@ -70,6 +71,7 @@ class CalendarView extends BasesView implements HoverParent {
   private layoutHeight = 0;
   private shownMonth = localDate(new Date().getFullYear(), new Date().getMonth(), 1);
   private entries = new Map<string, TFile>();
+  private details: BasesPropertyId[] = [];
   private rightLeaf: WorkspaceLeaf | null = null;
   private creatingNote = false;
   private moves = new Map<string, MoveDates>();
@@ -319,11 +321,11 @@ class CalendarView extends BasesView implements HoverParent {
     return true;
   }
 
-  private renderTitle(el: HTMLElement, value: Value | null, file: TFile): void {
+  private renderValue(el: HTMLElement, value: Value | null, file: TFile): void {
     if (value instanceof ListValue) {
       for (let i = 0; i < value.length(); i++) {
         if (i) el.appendText(', ');
-        this.renderTitle(el, value.get(i), file);
+        this.renderValue(el, value.get(i), file);
       }
     } else {
       const text = value && !(value instanceof NullValue) ? value.toString().trim() : '';
@@ -545,6 +547,11 @@ class CalendarView extends BasesView implements HoverParent {
     try {
     const property = this.config.getAsPropertyId('dateProperty');
     const endProperty = this.config.getAsPropertyId('endDateProperty');
+    // Older views may already store an order even though Calendar never displayed it.
+    const titleProperty = this.config.getAsPropertyId('titleProperty');
+    this.details = this.config.get('showProperties') === true
+      ? this.config.getOrder().filter(id => id !== 'file.name' && id !== titleProperty)
+      : [];
     this.status.hidden = this.config.get('showStatus') === false;
     this.help.hidden = this.config.get('showHelp') === false;
     const weekStart = this.config.get('weekStart') === '0' ? 0 : 1;
@@ -642,7 +649,8 @@ class CalendarView extends BasesView implements HoverParent {
       const segments = layoutDays(spans, keys);
       const lanes = segments.reduce((max, segment) => Math.max(max, segment.lane + 1), 0);
       const week = this.grid.createDiv({cls: 'jsc-week', attr: { 'data-week': keys[0] }});
-      week.style.gridTemplateRows = `${this.linear ? 24 : 34}px ${lanes ? `repeat(${lanes}, ${this.linear ? 22 : 30}px) ` : ''}minmax(12px, 1fr)`;
+      const lane = this.linear ? '22px' : this.details.length ? 'minmax(30px, max-content)' : '30px';
+      week.style.gridTemplateRows = `${this.linear ? 24 : 34}px ${lanes ? `repeat(${lanes}, ${lane}) ` : ''}minmax(12px, 1fr)`;
       if (this.infinite) {
         const boundary = weekDays.find(date => date.getDate() === 1);
         const labelDate = boundary ?? (rowIndex === 0 ? weekDays[0] : null);
@@ -713,13 +721,23 @@ class CalendarView extends BasesView implements HoverParent {
       draggable: String(!!dates && !Platform.isMobile && !this.agenda), 'data-start': first, 'data-end': last,
     } });
     const label = note.createSpan({ cls: 'jsc-title' });
-    this.renderTitle(label, titleProperty ? entry.getValue(titleProperty) : null, entry.file);
+    this.renderValue(label, titleProperty ? entry.getValue(titleProperty) : null, entry.file);
     if (!label.textContent?.trim()) label.setText(entry.file.basename);
     const title = label.textContent;
     if (time && (!this.linear || start !== end)) note.createSpan({ cls: 'jsc-time', text: time });
     const multipleDates = kind === 'additional' || kind === 'list';
     const schedule = kind === 'repeat' ? 'Repeats - opens the same note' : multipleDates ? 'Multiple dates - opens the same note' : '';
     note.title = `${title} - ${start === end ? start : `${start} through ${end}`}${time ? ` · ${time}` : ''}${schedule ? ` · ${schedule}` : ''}${span.warnings.length ? ` · ${span.warnings.join(' · ')}` : ''}`;
+    for (const id of this.details) {
+      const value = entry.getValue(id);
+      if (!value || value instanceof NullValue) continue;
+      const line = note.createSpan({ cls: 'jsc-detail' });
+      this.renderValue(line, value, entry.file);
+      const text = line.textContent?.trim();
+      if (text) note.title += `\n${this.config.getDisplayName(id)}: ${text}`;
+      // The yearly grid has only a few pixels per day. Keep its details in the tooltip.
+      if (!text || this.linear) line.remove();
+    }
     note.setAttribute('aria-label', `${note.title}${before ? ' (continued)' : ''}`);
     note.toggleClass('jsc-repeating', kind === 'repeat');
     note.toggleClass('jsc-additional', multipleDates);
