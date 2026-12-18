@@ -1,7 +1,7 @@
 {
   "id": "just-simple-calendar",
   "name": "Just Simple Calendar",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "minAppVersion": "1.10.2",
   "description": "Monthly, continuous, yearly and day/week/month agenda views for Bases, with note dates, date lists, optional recurring schedules and quick actions. Local and dependency-free.",
   "author": "David Hurtado",

@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.8.1
+
+Simple Calendar and Infinite Calendar now mark events and weeks with visible properties directly, avoiding two CSS `:has()` selectors flagged by Obsidian's community validator. Cards keep their compact height when properties are empty, and arrows stay aligned with the title when an event spans multiple weeks.
+
+The release checks now catch these selectors before publication. No settings changes are needed.
+
 ## 1.8.0
 
 See where your next meeting is without opening the note. Simple Calendar, Infinite Calendar and Simple Agenda can now show properties such as `location`, `project` or `team` below each event title. Linear Calendar keeps the year compact and shows the details in tooltips and accessible labels.
