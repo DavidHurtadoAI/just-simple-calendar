@@ -14,6 +14,7 @@ assert.ok(manifest.description.length <= 250 && manifest.description.endsWith('.
 assert.equal(manifest.isDesktopOnly, false);
 assert.equal(Object.keys(pkg.dependencies ?? {}).length, 0);
 assert.ok((await read('LICENSE')).startsWith('MIT License'));
+assert.doesNotMatch(await read('styles.css'), /:has\(/i, 'Use explicit classes instead of :has() in calendar styles');
 const js = await read('main.js');
 const imports = [...js.matchAll(/require\(["']([^"']+)["']\)/g)].map(match => match[1]);
 assert.ok(imports.length > 0 && imports.every(name => name === 'obsidian'), 'Only the host Obsidian API may be external');
