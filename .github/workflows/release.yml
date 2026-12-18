@@ -39,7 +39,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module -e "import fs from 'node:fs'; const version=process.env.GITHUB_REF_NAME; const notes=fs.readFileSync('CHANGELOG.md','utf8').split('## '+version+'\n')[1]?.split('\n## ')[0]; if(!notes) throw Error('Missing release notes'); fs.writeFileSync('release-notes.md', notes.trim()+'\n\nAll three installable assets were built and attested in GitHub Actions.\n');"
-          gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --verify-tag --title "Just Simple Calendar $GITHUB_REF_NAME" --notes-file release-notes.md
+          # Publishing from the GitHub UI also pushes the tag. Always verify the assets below.
+          if ! gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release create "$GITHUB_REF_NAME" main.js manifest.json styles.css --verify-tag --title "Just Simple Calendar $GITHUB_REF_NAME" --notes-file release-notes.md
+          fi
       - name: Verify published assets and attestations
         env:
           GH_TOKEN: ${{ github.token }}

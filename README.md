@@ -14,6 +14,7 @@ It adds **four calendar view types to Bases**, including a day/week/month agenda
 - A **Simple Agenda** view: complete note titles, optional times and accessible actions in a single column, showing one day, week or month.
 - A selectable start date and an optional, inclusive end date.
 - An optional title property instead of the file name, with automatic fallback for missing or blank values.
+- [Properties below event titles](#properties-below-event-titles), chosen and ordered in the native Bases menu.
 - An optional color property: eight native color names or a custom hex color.
 - Continuous bars for multi-day notes, with a continuation marker when they cross a week.
 - Separate lanes for overlapping notes.
@@ -69,6 +70,18 @@ end_date: 2026-09-25
 ```
 
 Property names are your choice. There are no required folders, tags, templates, or naming conventions.
+
+## Properties below event titles
+
+1. Open the view menu and click the arrow next to the view you want to configure.
+2. In **Configure view**, turn on **Show properties below titles**.
+3. Open **Properties** next to **Filter**. Select and reorder fields such as `location` and `project`.
+
+Each view remembers its own choices. The switch is off by default so existing views stay compact.
+
+Simple Calendar and Infinite Calendar show one line per value. Simple Agenda wraps longer text. Linear Calendar keeps its compact bars and includes the values in the tooltip and accessible label. Empty values, the file name and the title property are skipped. Links work just like links in titles.
+
+Thanks to [JuVerne](https://github.com/DavidHurtadoAI/just-simple-calendar/issues/18) for suggesting this.
 
 ## Event colors
 

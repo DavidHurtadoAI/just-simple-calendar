@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.8.0
+
+See where your next meeting is without opening the note. Simple Calendar, Infinite Calendar and Simple Agenda can now show properties such as `location`, `project` or `team` below each event title. Linear Calendar keeps the year compact and shows the details in tooltips and accessible labels.
+
+1. In **Configure view**, turn on **Show properties below titles**.
+2. Open **Properties** next to **Filter** and choose the fields in the order you want.
+
+The setting is off by default for each view. Empty fields are skipped, and links stay clickable. Thanks to @JuVerne for suggesting this in [#18](https://github.com/DavidHurtadoAI/just-simple-calendar/issues/18)!
+
 ## 1.7.0
 
 - Add a compact Month period to Simple Agenda, alongside Day and Week. The monthly list shows days with events and keeps note actions accessible in a narrow pane. ([#14](https://github.com/DavidHurtadoAI/just-simple-calendar/issues/14))
